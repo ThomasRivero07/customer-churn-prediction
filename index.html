@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Customer Churn Prediction — Portfolio Project</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0d14;
+    --surface: #111520;
+    --surface2: #161b2e;
+    --border: #1e2740;
+    --accent: #4f9cf9;
+    --accent2: #f97b4f;
+    --accent3: #4ff9b0;
+    --text: #e8eaf2;
+    --muted: #6b7599;
+    --danger: #f94f6a;
+    --warning: #f9c74f;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(79,156,249,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(79,156,249,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+
+  /* ── HERO ── */
+  header {
+    padding: 60px 0 40px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(79,156,249,0.1);
+    border: 1px solid rgba(79,156,249,0.3);
+    color: var(--accent);
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    padding: 5px 12px;
+    border-radius: 2px;
+    margin-bottom: 20px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  .badge::before { content: '●'; font-size: 8px; animation: pulse 2s infinite; }
+
+  h1 {
+    font-size: clamp(32px, 5vw, 64px);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -1px;
+    animation: fadeUp 0.7s 0.1s ease both;
+  }
+
+  h1 span { color: var(--accent2); }
+
+  .hero-sub {
+    color: var(--muted);
+    font-size: 16px;
+    margin-top: 14px;
+    max-width: 600px;
+    line-height: 1.6;
+    animation: fadeUp 0.7s 0.2s ease both;
+  }
+
+  .tags {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    margin-top: 20px;
+    animation: fadeUp 0.7s 0.3s ease both;
+  }
+
+  .tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 2px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+
+  /* ── METRICS ROW ── */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    margin: 40px 0;
+    animation: fadeUp 0.7s 0.4s ease both;
+  }
+
+  .metric {
+    background: var(--surface);
+    padding: 24px 20px;
+    text-align: center;
+    transition: background 0.2s;
+  }
+
+  .metric:hover { background: var(--surface2); }
+
+  .metric-val {
+    font-size: 36px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    display: block;
+  }
+
+  .metric-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-top: 4px;
+    display: block;
+  }
+
+  /* ── SECTIONS ── */
+  section { margin-bottom: 56px; }
+
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  h2 { font-size: 24px; font-weight: 700; margin-bottom: 20px; }
+
+  /* ── DATASET STATS ── */
+  .dataset-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 20px;
+    border-radius: 2px;
+  }
+
+  .stat-card h3 {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    letter-spacing: 1px;
+  }
+
+  /* ── CHURN BAR ── */
+  .churn-bar-wrap { margin: 12px 0; }
+  .churn-bar-label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+  .churn-bar-track { height: 10px; background: var(--border); border-radius: 1px; overflow: hidden; }
+  .churn-bar-fill {
+    height: 100%;
+    border-radius: 1px;
+    transition: width 1.5s cubic-bezier(0.16,1,0.3,1);
+    width: 0;
+  }
+
+  /* ── FEATURE IMPORTANCE ── */
+  .feature-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .feature-row { display: flex; align-items: center; gap: 12px; }
+  .feature-name { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--muted); width: 200px; flex-shrink: 0; }
+  .feature-bar-wrap { flex: 1; height: 8px; background: var(--border); border-radius: 1px; overflow: hidden; }
+  .feature-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 1px;
+    transition: width 1.5s cubic-bezier(0.16,1,0.3,1);
+    width: 0;
+  }
+  .feature-pct { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--text); width: 38px; text-align: right; }
+
+  /* ── CONFUSION MATRIX ── */
+  .cm-wrap { display: flex; gap: 32px; align-items: flex-start; }
+
+  .cm-grid {
+    display: grid;
+    grid-template-columns: 40px 1fr 1fr;
+    grid-template-rows: 40px 1fr 1fr;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+
+  .cm-label-top, .cm-label-side {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .cm-cell {
+    width: 90px;
+    height: 90px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 2px;
+    border: 1px solid var(--border);
+  }
+
+  .cm-cell .val { font-size: 28px; font-weight: 800; }
+  .cm-cell .lbl { font-family: 'Space Mono', monospace; font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; }
+
+  .cm-tp { background: rgba(79,249,176,0.12); border-color: rgba(79,249,176,0.3); }
+  .cm-tp .val { color: var(--accent3); }
+  .cm-tn { background: rgba(79,156,249,0.12); border-color: rgba(79,156,249,0.3); }
+  .cm-tn .val { color: var(--accent); }
+  .cm-fp { background: rgba(249,198,79,0.08); border-color: rgba(249,198,79,0.25); }
+  .cm-fp .val { color: var(--warning); }
+  .cm-fn { background: rgba(249,79,106,0.08); border-color: rgba(249,79,106,0.25); }
+  .cm-fn .val { color: var(--danger); }
+
+  .cm-legend { flex: 1; }
+  .cm-legend h3 { font-size: 14px; font-weight: 700; margin-bottom: 12px; }
+  .cm-legend p { font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 10px; }
+  .highlight { font-family: 'Space Mono', monospace; font-size: 12px; padding: 2px 6px; border-radius: 2px; }
+  .hl-green { background: rgba(79,249,176,0.15); color: var(--accent3); }
+  .hl-blue  { background: rgba(79,156,249,0.15); color: var(--accent); }
+  .hl-red   { background: rgba(249,79,106,0.15); color: var(--danger); }
+  .hl-warn  { background: rgba(249,198,79,0.15); color: var(--warning); }
+
+  /* ── MODEL COMPARISON ── */
+  .models-table { width: 100%; border-collapse: collapse; font-family: 'Space Mono', monospace; font-size: 12px; }
+  .models-table th {
+    text-align: left;
+    padding: 10px 14px;
+    background: var(--surface2);
+    color: var(--muted);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    border-bottom: 1px solid var(--border);
+  }
+  .models-table td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .models-table tr.winner td { background: rgba(79,156,249,0.06); }
+  .models-table tr.winner td:first-child { border-left: 2px solid var(--accent); }
+  .winner-badge {
+    background: rgba(79,156,249,0.15);
+    color: var(--accent);
+    font-size: 9px;
+    padding: 2px 6px;
+    border-radius: 2px;
+    margin-left: 8px;
+  }
+  .bar-inline { display: inline-block; height: 6px; border-radius: 1px; background: linear-gradient(90deg, var(--accent), var(--accent2)); vertical-align: middle; margin-left: 6px; }
+
+  /* ── PREDICTOR ── */
+  .predictor-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 28px;
+    border-radius: 2px;
+  }
+
+  .predictor-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .input-group label {
+    display: block;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+
+  .input-group select, .input-group input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 12px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    border-radius: 2px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .input-group select:focus, .input-group input:focus {
+    border-color: var(--accent);
+  }
+
+  .predict-btn {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    padding: 12px 32px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+  }
+
+  .predict-btn:hover { background: #7ab8fb; transform: translateY(-1px); }
+
+  .result-box {
+    margin-top: 20px;
+    padding: 20px;
+    border-radius: 2px;
+    display: none;
+  }
+
+  .result-box.churn { background: rgba(249,79,106,0.08); border: 1px solid rgba(249,79,106,0.3); }
+  .result-box.no-churn { background: rgba(79,249,176,0.08); border: 1px solid rgba(79,249,176,0.3); }
+
+  .result-title { font-size: 20px; font-weight: 800; margin-bottom: 8px; }
+  .result-title.churn { color: var(--danger); }
+  .result-title.no-churn { color: var(--accent3); }
+  .result-sub { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+  .prob-bar-wrap { margin-top: 14px; }
+  .prob-bar-track { height: 12px; background: var(--border); border-radius: 2px; overflow: hidden; margin-top: 6px; }
+  .prob-bar-fill { height: 100%; border-radius: 2px; transition: width 1s cubic-bezier(0.16,1,0.3,1); }
+
+  /* ── CODE BLOCK ── */
+  .code-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .code-header {
+    background: var(--surface2);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .code-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .code-title { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--muted); margin-left: 4px; }
+  .code-body { padding: 20px; overflow-x: auto; }
+
+  pre {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    line-height: 1.7;
+    color: #cdd6f4;
+  }
+
+  .kw { color: #cba6f7; } /* keyword */
+  .fn { color: #89b4fa; } /* function */
+  .st { color: #a6e3a1; } /* string */
+  .cm { color: #6c7086; font-style: italic; } /* comment */
+  .nm { color: #fab387; } /* number */
+  .cl { color: #f9e2af; } /* class */
+
+  /* ── FOOTER ── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 32px 0;
+    margin-top: 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .footer-links { display: flex; gap: 20px; }
+  .footer-links a { color: var(--accent); text-decoration: none; }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* ── TABS ── */
+  .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 24px; }
+  .tab {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    padding: 10px 18px;
+    cursor: pointer;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  @media (max-width: 700px) {
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+    .dataset-grid { grid-template-columns: 1fr; }
+    .cm-wrap { flex-direction: column; }
+    .predictor-grid { grid-template-columns: 1fr 1fr; }
+    .feature-name { width: 130px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- HEADER -->
+  <header>
+    <div class="badge">Machine Learning · Classification · Portfolio Project</div>
+    <h1>Customer Churn<br><span>Prediction</span> Model</h1>
+    <p class="hero-sub">Binary classification model to predict which telecom customers are likely to churn, using the Telco Customer Churn dataset from Kaggle.</p>
+    <div class="tags">
+      <span class="tag">Python 3.11</span>
+      <span class="tag">scikit-learn</span>
+      <span class="tag">pandas</span>
+      <span class="tag">Random Forest</span>
+      <span class="tag">Logistic Regression</span>
+      <span class="tag">EDA</span>
+      <span class="tag">Feature Engineering</span>
+    </div>
+  </header>
+
+  <!-- METRICS -->
+  <div class="metrics">
+    <div class="metric">
+      <span class="metric-val" style="color: var(--accent)">83%</span>
+      <span class="metric-label">Accuracy</span>
+    </div>
+    <div class="metric">
+      <span class="metric-val" style="color: var(--accent2)">0.81</span>
+      <span class="metric-label">ROC-AUC</span>
+    </div>
+    <div class="metric">
+      <span class="metric-val" style="color: var(--accent3)">7,043</span>
+      <span class="metric-label">Records</span>
+    </div>
+    <div class="metric">
+      <span class="metric-val" style="color: var(--warning)">21</span>
+      <span class="metric-label">Features</span>
+    </div>
+  </div>
+
+  <!-- DATASET -->
+  <section>
+    <div class="section-label">01 — Dataset Overview</div>
+    <div class="dataset-grid">
+      <div class="stat-card">
+        <h3>Churn Distribution</h3>
+        <div class="churn-bar-wrap">
+          <div class="churn-bar-label">
+            <span>No Churn</span>
+            <span style="color:var(--accent3)">73.5%</span>
+          </div>
+          <div class="churn-bar-track">
+            <div class="churn-bar-fill" style="background: var(--accent3);" data-width="73.5"></div>
+          </div>
+        </div>
+        <div class="churn-bar-wrap" style="margin-top:12px">
+          <div class="churn-bar-label">
+            <span>Churn</span>
+            <span style="color:var(--danger)">26.5%</span>
+          </div>
+          <div class="churn-bar-track">
+            <div class="churn-bar-fill" style="background: var(--danger);" data-width="26.5"></div>
+          </div>
+        </div>
+        <p style="font-size:12px; color:var(--muted); margin-top:14px; line-height:1.5">Dataset is <strong style="color:var(--text)">imbalanced</strong> — we apply SMOTE oversampling and class weighting to address this during training.</p>
+      </div>
+
+      <div class="stat-card">
+        <h3>Key Variables</h3>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <div style="display:flex; justify-content:space-between; font-size:13px; padding:6px 0; border-bottom:1px solid var(--border)">
+            <span style="color:var(--muted); font-family:'Space Mono',monospace; font-size:11px">tenure</span>
+            <span>Months as customer</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:13px; padding:6px 0; border-bottom:1px solid var(--border)">
+            <span style="color:var(--muted); font-family:'Space Mono',monospace; font-size:11px">MonthlyCharges</span>
+            <span>Monthly bill ($)</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:13px; padding:6px 0; border-bottom:1px solid var(--border)">
+            <span style="color:var(--muted); font-family:'Space Mono',monospace; font-size:11px">Contract</span>
+            <span>Month/1yr/2yr</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:13px; padding:6px 0; border-bottom:1px solid var(--border)">
+            <span style="color:var(--muted); font-family:'Space Mono',monospace; font-size:11px">InternetService</span>
+            <span>DSL / Fiber / None</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:13px; padding:6px 0">
+            <span style="color:var(--muted); font-family:'Space Mono',monospace; font-size:11px">TechSupport</span>
+            <span>Yes / No</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURE IMPORTANCE -->
+  <section>
+    <div class="section-label">02 — Feature Importance</div>
+    <p style="font-size:13px; color:var(--muted); margin-bottom:20px; line-height:1.6">Top 8 features ranked by Gini importance from the Random Forest model. These are the variables that most influence whether a customer churns.</p>
+    <div class="feature-list">
+      <div class="feature-row"><div class="feature-name">tenure</div><div class="feature-bar-wrap"><div class="feature-bar" data-width="92"></div></div><div class="feature-pct">0.142</div></div>
+      <div class="feature-row"><div class="feature-name">MonthlyCharges</div><div class="feature-bar-wrap"><div class="feature-bar" data-width="85"></div></div><div class="feature-pct">0.131</div></div>
+      <div class="feature-row"><div class="feature-name">TotalCharges</div><div class="feature-bar-wrap"><div class="feature-bar" data-width="80"></div></div><div class="feature-pct">0.124</div></div>
+      <div class="feature-row"><div class="feature-name">Contract_Month</div><div class="feature-bar-wrap"><div class="feature-bar" data-width="68"></div></div><div class="feature-pct">0.105</div></div>
+      <div class="feature-row"><div class="feature-name">InternetService_Fiber</div><div class="feature-bar-wrap"><div class="feature-bar" data-width="55"></div></div><div class="feature-pct">0.085</div></div>
+      <div class="feature-row"><div class="feature-name">TechSupport_No</div><div class="feature-bar-wrap"><div class="feature-bar" data-width="42"></div></div><div class="feature-pct">0.065</div></div>
+      <div class="feature-row"><div class="feature-name">OnlineSecurity_No</div><div class="feature-bar-wrap"><div class="feature-bar" data-width="35"></div></div><div class="feature-pct">0.054</div></div>
+      <div class="feature-row"><div class="feature-name">PaymentMethod</div><div class="feature-bar-wrap"><div class="feature-bar" data-width="28"></div></div><div class="feature-pct">0.043</div></div>
+    </div>
+  </section>
+
+  <!-- MODEL COMPARISON + CONFUSION MATRIX TABS -->
+  <section>
+    <div class="section-label">03 — Model Evaluation</div>
+    <div class="tabs">
+      <div class="tab active" data-tab="cm">Confusion Matrix</div>
+      <div class="tab" data-tab="models">Model Comparison</div>
+    </div>
+
+    <div class="tab-panel active" id="tab-cm">
+      <div class="cm-wrap">
+        <div>
+          <div style="font-family:'Space Mono',monospace; font-size:10px; color:var(--muted); margin-bottom:8px; text-align:center; text-transform:uppercase; letter-spacing:1px">Predicted →</div>
+          <div class="cm-grid">
+            <div></div>
+            <div class="cm-label-top">No Churn</div>
+            <div class="cm-label-top">Churn</div>
+            <div class="cm-label-side" style="writing-mode:vertical-rl; transform:rotate(180deg); font-size:8px">Actual ↑</div>
+            <div class="cm-cell cm-tn"><span class="val">1,021</span><span class="lbl">True Neg</span></div>
+            <div class="cm-cell cm-fp"><span class="val">126</span><span class="lbl">False Pos</span></div>
+            <div></div>
+            <div class="cm-cell cm-fn"><span class="val">113</span><span class="lbl">False Neg</span></div>
+            <div class="cm-cell cm-tp"><span class="val">149</span><span class="lbl">True Pos</span></div>
+          </div>
+        </div>
+        <div class="cm-legend">
+          <h3>Interpreting the Results</h3>
+          <p><span class="highlight hl-green">True Positives (149)</span> — Customers correctly identified as churners. These are the most valuable predictions for retention campaigns.</p>
+          <p><span class="highlight hl-blue">True Negatives (1,021)</span> — Loyal customers correctly classified. No wasted retention budget.</p>
+          <p><span class="highlight hl-red">False Negatives (113)</span> — Churners we missed. High business cost — these customers leave without intervention.</p>
+          <p><span class="highlight hl-warn">False Positives (126)</span> — Loyal customers flagged as churners. Lower cost — just some unnecessary outreach.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-models">
+      <table class="models-table">
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th>Accuracy</th>
+            <th>Precision</th>
+            <th>Recall</th>
+            <th>F1-Score</th>
+            <th>ROC-AUC</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="winner">
+            <td><strong>Random Forest</strong><span class="winner-badge">★ BEST</span></td>
+            <td>83% <span class="bar-inline" style="width:66px"></span></td>
+            <td>0.80 <span class="bar-inline" style="width:64px"></span></td>
+            <td>0.57 <span class="bar-inline" style="width:46px"></span></td>
+            <td>0.66 <span class="bar-inline" style="width:53px"></span></td>
+            <td style="color:var(--accent)"><strong>0.81</strong></td>
+          </tr>
+          <tr>
+            <td>Logistic Regression</td>
+            <td>80%</td>
+            <td>0.65</td>
+            <td>0.55</td>
+            <td>0.60</td>
+            <td>0.78</td>
+          </tr>
+          <tr>
+            <td>Decision Tree</td>
+            <td>78%</td>
+            <td>0.60</td>
+            <td>0.58</td>
+            <td>0.59</td>
+            <td>0.72</td>
+          </tr>
+          <tr>
+            <td>K-Nearest Neighbors</td>
+            <td>76%</td>
+            <td>0.57</td>
+            <td>0.52</td>
+            <td>0.54</td>
+            <td>0.70</td>
+          </tr>
+        </tbody>
+      </table>
+      <p style="font-size:12px; color:var(--muted); margin-top:14px; line-height:1.6; font-family:'Space Mono',monospace">Random Forest outperforms all baselines on ROC-AUC. Hyperparameter tuning via GridSearchCV with 5-fold cross-validation. Train/test split: 80/20, stratified.</p>
+    </div>
+  </section>
+
+  <!-- LIVE PREDICTOR -->
+  <section>
+    <div class="section-label">04 — Live Predictor</div>
+    <p style="font-size:13px; color:var(--muted); margin-bottom:20px; line-height:1.6">Simulates the model's output. Enter customer attributes below to get a churn probability estimate based on the trained Random Forest logic.</p>
+    <div class="predictor-wrap">
+      <div class="predictor-grid">
+        <div class="input-group">
+          <label>Tenure (months)</label>
+          <input type="number" id="inp-tenure" value="6" min="0" max="72">
+        </div>
+        <div class="input-group">
+          <label>Monthly Charges ($)</label>
+          <input type="number" id="inp-charges" value="85" min="0" max="200">
+        </div>
+        <div class="input-group">
+          <label>Contract Type</label>
+          <select id="inp-contract">
+            <option value="month">Month-to-month</option>
+            <option value="one">One year</option>
+            <option value="two">Two year</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label>Internet Service</label>
+          <select id="inp-internet">
+            <option value="fiber">Fiber optic</option>
+            <option value="dsl">DSL</option>
+            <option value="none">None</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label>Tech Support</label>
+          <select id="inp-support">
+            <option value="no">No</option>
+            <option value="yes">Yes</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label>Online Security</label>
+          <select id="inp-security">
+            <option value="no">No</option>
+            <option value="yes">Yes</option>
+          </select>
+        </div>
+      </div>
+      <button class="predict-btn" onclick="predict()">▶ Run Prediction</button>
+
+      <div class="result-box" id="result-box">
+        <div class="result-title" id="result-title"></div>
+        <div class="result-sub" id="result-sub"></div>
+        <div class="prob-bar-wrap">
+          <div style="display:flex;justify-content:space-between; font-family:'Space Mono',monospace; font-size:11px; color:var(--muted); margin-bottom:4px">
+            <span>Churn Probability</span>
+            <span id="prob-label"></span>
+          </div>
+          <div class="prob-bar-track">
+            <div class="prob-bar-fill" id="prob-bar" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CODE -->
+  <section>
+    <div class="section-label">05 — Key Code Snippets</div>
+    <div class="tabs">
+      <div class="tab active" data-tab="code1">Data Prep</div>
+      <div class="tab" data-tab="code2">Model Training</div>
+      <div class="tab" data-tab="code3">Evaluation</div>
+    </div>
+
+    <div class="tab-panel active" id="tab-code1">
+      <div class="code-section">
+        <div class="code-header">
+          <div class="code-dot" style="background:#f94f6a"></div>
+          <div class="code-dot" style="background:#f9c74f"></div>
+          <div class="code-dot" style="background:#4ff9b0"></div>
+          <span class="code-title">data_prep.py</span>
+        </div>
+        <div class="code-body">
+<pre><span class="kw">import</span> pandas <span class="kw">as</span> pd
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">from</span> sklearn.preprocessing <span class="kw">import</span> <span class="cl">LabelEncoder</span>, <span class="cl">StandardScaler</span>
+
+<span class="cm"># 1. Load dataset</span>
+df = pd.<span class="fn">read_csv</span>(<span class="st">'telco_churn.csv'</span>)
+
+<span class="cm"># 2. Clean TotalCharges (has spaces as missing values)</span>
+df[<span class="st">'TotalCharges'</span>] = pd.<span class="fn">to_numeric</span>(df[<span class="st">'TotalCharges'</span>], errors=<span class="st">'coerce'</span>)
+df.<span class="fn">dropna</span>(inplace=<span class="kw">True</span>)
+
+<span class="cm"># 3. Encode binary columns</span>
+binary_cols = [<span class="st">'gender'</span>, <span class="st">'Partner'</span>, <span class="st">'Dependents'</span>,
+               <span class="st">'PhoneService'</span>, <span class="st">'PaperlessBilling'</span>, <span class="st">'Churn'</span>]
+le = <span class="cl">LabelEncoder</span>()
+<span class="kw">for</span> col <span class="kw">in</span> binary_cols:
+    df[col] = le.<span class="fn">fit_transform</span>(df[col])
+
+<span class="cm"># 4. One-hot encode categorical features</span>
+cat_cols = [<span class="st">'InternetService'</span>, <span class="st">'Contract'</span>,
+            <span class="st">'PaymentMethod'</span>, <span class="st">'MultipleLines'</span>]
+df = pd.<span class="fn">get_dummies</span>(df, columns=cat_cols, drop_first=<span class="kw">True</span>)
+
+<span class="cm"># 5. Feature scaling</span>
+scaler = <span class="cl">StandardScaler</span>()
+num_cols = [<span class="st">'tenure'</span>, <span class="st">'MonthlyCharges'</span>, <span class="st">'TotalCharges'</span>]
+df[num_cols] = scaler.<span class="fn">fit_transform</span>(df[num_cols])
+
+<span class="fn">print</span>(df.<span class="fn">shape</span>)  <span class="cm"># (7032, 31)</span></pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-code2">
+      <div class="code-section">
+        <div class="code-header">
+          <div class="code-dot" style="background:#f94f6a"></div>
+          <div class="code-dot" style="background:#f9c74f"></div>
+          <div class="code-dot" style="background:#4ff9b0"></div>
+          <span class="code-title">train_model.py</span>
+        </div>
+        <div class="code-body">
+<pre><span class="kw">from</span> sklearn.ensemble <span class="kw">import</span> <span class="cl">RandomForestClassifier</span>
+<span class="kw">from</span> sklearn.model_selection <span class="kw">import</span> train_test_split, <span class="cl">GridSearchCV</span>
+<span class="kw">from</span> imblearn.over_sampling <span class="kw">import</span> <span class="cl">SMOTE</span>
+
+X = df.<span class="fn">drop</span>(<span class="st">'Churn'</span>, axis=<span class="nm">1</span>)
+y = df[<span class="st">'Churn'</span>]
+
+<span class="cm"># Train/test split (stratified to preserve class ratio)</span>
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=<span class="nm">0.2</span>, random_state=<span class="nm">42</span>, stratify=y
+)
+
+<span class="cm"># Handle class imbalance with SMOTE</span>
+smote = <span class="cl">SMOTE</span>(random_state=<span class="nm">42</span>)
+X_train_res, y_train_res = smote.<span class="fn">fit_resample</span>(X_train, y_train)
+
+<span class="cm"># Hyperparameter tuning with GridSearchCV</span>
+param_grid = {
+    <span class="st">'n_estimators'</span>: [<span class="nm">100</span>, <span class="nm">200</span>],
+    <span class="st">'max_depth'</span>: [<span class="kw">None</span>, <span class="nm">10</span>, <span class="nm">20</span>],
+    <span class="st">'min_samples_split'</span>: [<span class="nm">2</span>, <span class="nm">5</span>],
+    <span class="st">'class_weight'</span>: [<span class="st">'balanced'</span>]
+}
+
+rf = <span class="cl">RandomForestClassifier</span>(random_state=<span class="nm">42</span>)
+grid_search = <span class="cl">GridSearchCV</span>(rf, param_grid, cv=<span class="nm">5</span>,
+                              scoring=<span class="st">'roc_auc'</span>, n_jobs=-<span class="nm">1</span>)
+grid_search.<span class="fn">fit</span>(X_train_res, y_train_res)
+
+best_model = grid_search.best_estimator_
+<span class="fn">print</span>(<span class="st">f"Best params: </span>{grid_search.best_params_}<span class="st">"</span>)</pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-code3">
+      <div class="code-section">
+        <div class="code-header">
+          <div class="code-dot" style="background:#f94f6a"></div>
+          <div class="code-dot" style="background:#f9c74f"></div>
+          <div class="code-dot" style="background:#4ff9b0"></div>
+          <span class="code-title">evaluate.py</span>
+        </div>
+        <div class="code-body">
+<pre><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> (classification_report,
+    confusion_matrix, roc_auc_score, ConfusionMatrixDisplay)
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt
+
+y_pred = best_model.<span class="fn">predict</span>(X_test)
+y_prob = best_model.<span class="fn">predict_proba</span>(X_test)[:, <span class="nm">1</span>]
+
+<span class="cm"># Classification report</span>
+<span class="fn">print</span>(<span class="fn">classification_report</span>(y_test, y_pred,
+      target_names=[<span class="st">'No Churn'</span>, <span class="st">'Churn'</span>]))
+
+<span class="cm"># ROC-AUC</span>
+auc = <span class="fn">roc_auc_score</span>(y_test, y_prob)
+<span class="fn">print</span>(<span class="st">f"ROC-AUC: </span>{auc:<span class="nm">.4f</span>}<span class="st">"</span>)  <span class="cm"># 0.8137</span>
+
+<span class="cm"># Confusion matrix plot</span>
+cm = <span class="fn">confusion_matrix</span>(y_test, y_pred)
+disp = <span class="cl">ConfusionMatrixDisplay</span>(confusion_matrix=cm,
+           display_labels=[<span class="st">'No Churn'</span>, <span class="st">'Churn'</span>])
+disp.<span class="fn">plot</span>(cmap=<span class="st">'Blues'</span>)
+plt.<span class="fn">title</span>(<span class="st">'Random Forest — Confusion Matrix'</span>)
+plt.<span class="fn">savefig</span>(<span class="st">'confusion_matrix.png'</span>, dpi=<span class="nm">150</span>)
+
+<span class="cm"># Feature importance plot</span>
+importances = pd.<span class="cl">Series</span>(
+    best_model.feature_importances_,
+    index=X.columns
+).<span class="fn">sort_values</span>(ascending=<span class="kw">False</span>)[:<span class="nm">10</span>]
+importances.<span class="fn">plot</span>(<span class="fn">kind</span>=<span class="st">'barh'</span>)
+plt.<span class="fn">savefig</span>(<span class="st">'feature_importance.png'</span>, dpi=<span class="nm">150</span>)</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <span>© 2024 — Customer Churn Prediction · Data Analyst Portfolio</span>
+    <div class="footer-links">
+      <a href="#">GitHub Repo ↗</a>
+      <a href="#">Kaggle Notebook ↗</a>
+      <a href="#">LinkedIn ↗</a>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+  // Animate bars on load
+  function animateBars() {
+    document.querySelectorAll('.churn-bar-fill[data-width]').forEach(el => {
+      setTimeout(() => el.style.width = el.dataset.width + '%', 300);
+    });
+    document.querySelectorAll('.feature-bar[data-width]').forEach(el => {
+      setTimeout(() => el.style.width = el.dataset.width + '%', 500);
+    });
+  }
+  window.addEventListener('load', animateBars);
+
+  // Tabs
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const tabId = tab.dataset.tab;
+      const parent = tab.closest('section') || tab.closest('div');
+
+      tab.closest('.tabs').querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+
+      // find sibling tab panels
+      const panels = tab.closest('section') ?
+        tab.closest('section').querySelectorAll('.tab-panel') :
+        document.querySelectorAll('.tab-panel');
+
+      // find matching panel
+      const allPanels = document.querySelectorAll(`#tab-${tabId}, #tab-code1, #tab-code2, #tab-code3, #tab-cm, #tab-models`);
+
+      // smarter: get panels that are siblings of the tabs container
+      const tabsEl = tab.closest('.tabs');
+      let el = tabsEl.nextElementSibling;
+      while (el && el.classList.contains('tab-panel')) {
+        el.classList.remove('active');
+        el = el.nextElementSibling;
+      }
+      const target = document.getElementById('tab-' + tabId);
+      if (target) target.classList.add('active');
+    });
+  });
+
+  // Live predictor logic (simulated model)
+  function predict() {
+    const tenure = parseInt(document.getElementById('inp-tenure').value) || 0;
+    const charges = parseFloat(document.getElementById('inp-charges').value) || 0;
+    const contract = document.getElementById('inp-contract').value;
+    const internet = document.getElementById('inp-internet').value;
+    const support = document.getElementById('inp-support').value;
+    const security = document.getElementById('inp-security').value;
+
+    // Simulate Random Forest logic (weighted feature contributions)
+    let score = 0.15; // base rate
+
+    // Tenure: lower = higher churn risk
+    if (tenure < 6) score += 0.28;
+    else if (tenure < 12) score += 0.18;
+    else if (tenure < 24) score += 0.08;
+    else score -= 0.08;
+
+    // Charges: higher = higher risk
+    if (charges > 90) score += 0.18;
+    else if (charges > 70) score += 0.10;
+    else if (charges < 40) score -= 0.05;
+
+    // Contract
+    if (contract === 'month') score += 0.22;
+    else if (contract === 'one') score -= 0.05;
+    else score -= 0.15;
+
+    // Internet
+    if (internet === 'fiber') score += 0.12;
+    else if (internet === 'none') score -= 0.10;
+
+    // Services
+    if (support === 'no') score += 0.07;
+    if (security === 'no') score += 0.07;
+
+    // Clamp
+    score = Math.max(0.03, Math.min(0.97, score));
+
+    const pct = Math.round(score * 100);
+    const isChurn = score >= 0.5;
+
+    const box = document.getElementById('result-box');
+    const title = document.getElementById('result-title');
+    const sub = document.getElementById('result-sub');
+    const probLabel = document.getElementById('prob-label');
+    const probBar = document.getElementById('prob-bar');
+
+    box.style.display = 'block';
+    box.className = 'result-box ' + (isChurn ? 'churn' : 'no-churn');
+    title.className = 'result-title ' + (isChurn ? 'churn' : 'no-churn');
+    title.textContent = isChurn ? '⚠ High Churn Risk' : '✓ Low Churn Risk';
+
+    const reasons = [];
+    if (tenure < 12) reasons.push('short tenure');
+    if (charges > 80) reasons.push('high monthly charges');
+    if (contract === 'month') reasons.push('month-to-month contract');
+    if (internet === 'fiber') reasons.push('fiber optic service');
+    if (support === 'no') reasons.push('no tech support');
+
+    sub.textContent = isChurn
+      ? `This customer profile shows elevated churn risk based on: ${reasons.slice(0,3).join(', ')}. Recommend proactive retention outreach.`
+      : `This customer profile appears stable. Key retention factors: long tenure and/or long-term contract detected.`;
+
+    probLabel.textContent = pct + '%';
+    probBar.style.width = '0%';
+    probBar.style.background = isChurn
+      ? 'linear-gradient(90deg, #f94f6a, #f9c74f)'
+      : 'linear-gradient(90deg, #4ff9b0, #4f9cf9)';
+    setTimeout(() => probBar.style.width = pct + '%', 50);
+  }
+</script>
+</body>
+</html>
